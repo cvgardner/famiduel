@@ -27,6 +27,14 @@ don't repeat them.
 
 Free, with one in-app purchase: **Remove Ads** (non-consumable, product ID `famiduel.removeads`, $4.99 tier). All countries except the 27 EU ones at launch; the EU comes later (docs/release-checklist.md, "Later: add the EU").
 
+## Version 1.1.1
+
+### What's New in This Version (4000)
+
+Small fixes and a new home page for our games.
+
+For 1.1.1 nothing else changes: keep the description, promotional text and screenshots from 1.1.0, and set the Marketing URL below.
+
 ## Version 1.1.0
 
 ### What's New in This Version (4000)
@@ -85,9 +93,13 @@ two,versus,friends,couple,family,kids,party,air hockey,minigolf,sumo,ping pong,p
 
 https://cvgardner.github.io/famiduel/support.html (see "Host the support and privacy pages" in docs/release-checklist.md)
 
-### Marketing URL (optional)
+### Marketing URL
 
-Leave blank, or the same site's index page.
+https://cvgardner.github.io/
+
+Required for ads: AdMob reads `app-ads.txt` only from the root of this URL's domain
+(https://cvgardner.github.io/app-ads.txt, served from the `cvgardner/cvgardner.github.io`
+repo, which the horde game will share). Apple lets you change it only with a new version.
 
 ### Privacy Policy URL (App Information)
 

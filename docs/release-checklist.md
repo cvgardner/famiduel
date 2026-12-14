@@ -40,9 +40,12 @@ Claude session on your Mac.
    rating at **G**. Send the app ID (`ca-app-pub-…~…`) and the interstitial unit ID
    (`ca-app-pub-…/…`), or run `bash scripts/ios-set-ads.sh <app id> <unit id>` yourself.
    Until then builds show Google's "Test Ad", which is fine for TestFlight.
-5. **app-ads.txt** (after the app is live): AdMob shows one line for it; it must sit at the
-   root of your developer website (the Marketing URL's domain). It's optional at launch but
-   lifts ad fill.
+5. **app-ads.txt**: AdMob verifies the app by reading `app-ads.txt` at the root of the
+   App Store **Marketing URL**'s domain. It lives at https://cvgardner.github.io/app-ads.txt
+   (repo `cvgardner/cvgardner.github.io`, shared with the horde game; one line per publisher
+   ID). The Marketing URL is `https://cvgardner.github.io/` from 1.1.1 on. After a version
+   with it goes live: AdMob > Apps > FamiDuel > app-ads.txt > Check for updates (crawl can
+   take up to 24 h).
 
 ## 1. Set up the project (once)
 
