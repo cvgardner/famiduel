@@ -31,7 +31,7 @@ Free, with one in-app purchase: **Remove Ads** (non-consumable, product ID `fami
 
 ### What's New in This Version (4000)
 
-Small fixes and a new home page for our games.
+Small behind-the-scenes updates.
 
 For 1.1.1 nothing else changes: keep the description, promotional text and screenshots from 1.1.0, and set the Marketing URL below.
 
