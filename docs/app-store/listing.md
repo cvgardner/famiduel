@@ -27,6 +27,14 @@ don't repeat them.
 
 Free, with one in-app purchase: **Remove Ads** (non-consumable, product ID `famiduel.removeads`, $4.99 tier). All countries except the 27 EU ones at launch; the EU comes later (docs/release-checklist.md, "Later: add the EU").
 
+## Version 1.1.2
+
+### What's New in This Version (4000)
+
+Small behind-the-scenes updates.
+
+For 1.1.2 nothing else changes: keep the description, promotional text, screenshots and Marketing URL. It moves the ads to the AdMob app that is linked to this App Store listing (the old one could only serve limited ads).
+
 ## Version 1.1.1
 
 ### What's New in This Version (4000)

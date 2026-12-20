@@ -21,7 +21,12 @@ family-safe setup below was picked on a decision card in the project thread.
   `maxAdContentRating: General`, and `npa: true` on every request. Because of these the
   UMP/GDPR consent form isn't shown (Google doesn't show it for under-age-tagged requests)
   and there is no App Tracking Transparency prompt (no `NSUserTrackingUsageDescription`).
-- Defaults are Google's public test IDs (labelled "Test Ad"): app
+- Live IDs (since 1.1.2, Dec 2026): AdMob app "FamiDuel: 2 Player Games"
+  `ca-app-pub-1187356848246839~8318649034` (linked to App Store id 6836582048, Ready) and its
+  interstitial "Between matches interstitial" `ca-app-pub-1187356848246839/3296762386`.
+  1.1.0 and 1.1.1 used an older AdMob app ("Famiduel", `~1860847664`) that had no store link
+  and served limited ads; the store can only be linked to one AdMob app, so the build moved.
+- Code defaults are Google's public test IDs (labelled "Test Ad"): app
   `ca-app-pub-3940256099942544~1458002511` in Info.plist, interstitial
   `ca-app-pub-3940256099942544/4411468910`. `scripts/ios-set-ads.sh <app id> <unit id>`
   writes the real ones (Info.plist and `.env.production`, read by Vite as
