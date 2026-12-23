@@ -27,6 +27,14 @@ don't repeat them.
 
 Free, with one in-app purchase: **Remove Ads** (non-consumable, product ID `famiduel.removeads`, $4.99 tier). All countries except the 27 EU ones at launch; the EU comes later (docs/release-checklist.md, "Later: add the EU").
 
+## Version 1.1.3
+
+### What's New in This Version (4000)
+
+Small improvements so we can keep making FamiDuel better.
+
+For 1.1.3 nothing else changes on the listing. In App Privacy, add Purchases > Purchase History (Analytics, not linked, not tracking): the app's anonymous play stats note a Remove Ads purchase (docs/telemetry.md). The privacy policy page was updated the same day.
+
 ## Version 1.1.2
 
 ### What's New in This Version (4000)
