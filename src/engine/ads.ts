@@ -8,7 +8,8 @@
 //   non-personalized ads rated General (G). No tracking, so no App Tracking Transparency
 //   prompt and no IDFA.
 // - interstitials only; `core/adpolicy.ts` decides when.
-import { AdMob, InterstitialAdPluginEvents, MaxAdContentRating } from '@capacitor-community/admob';
+import { AdMob, InterstitialAdPluginEvents, MaxAdContentRating, type AdMobRevenueData } from '@capacitor-community/admob';
+import { fromMicros } from '../core/telemetry';
 import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
 import { isNativeApp } from './native';
 
@@ -31,7 +32,15 @@ export interface AdBackend {
   ready(): boolean;
   /** Show the loaded ad; resolves when it closes (or failed to show). */
   show(): Promise<void>;
+  /**
+   * What one shown ad earned, from AdMob's paid event (needs "Impression-level ad revenue" on in
+   * the AdMob account). `value` is in `currency` units; precision 0 unknown, 1 estimated,
+   * 2 publisher provided, 3 precise. Set by the app for the anonymous stats.
+   */
+  onRevenue?: (r: AdRevenue) => void;
 }
+
+export type AdRevenue = { value: number; currency: string; precision: number };
 
 /** What the app needs from the store. */
 export interface PurchaseBackend {
@@ -43,6 +52,8 @@ export interface PurchaseBackend {
   restore(): Promise<boolean>;
   /** Owned according to the store right now, or null when it couldn't be asked (offline). */
   owned(): Promise<boolean | null>;
+  /** The price as a number and its currency (for the anonymous stats), or null. */
+  amount(): Promise<{ value: number; currency: string } | null>;
 }
 
 export type Money = { ads: AdBackend; purchases: PurchaseBackend; fake: boolean };
@@ -61,13 +72,20 @@ class AdMobAds implements AdBackend {
   private started: Promise<void> | null = null;
   private loaded = false;
   private loading = false;
+  onRevenue?: (r: AdRevenue) => void;
 
   private start(): Promise<void> {
     this.started ??= AdMob.initialize({
       tagForChildDirectedTreatment: true,
       tagForUnderAgeOfConsent: true,
       maxAdContentRating: MaxAdContentRating.General,
-    }).catch(() => undefined);
+    })
+      .then(() => {
+        AdMob.addListener(InterstitialAdPluginEvents.AdImpression, (d: AdMobRevenueData) =>
+          this.onRevenue?.({ value: fromMicros(d.valueMicros), currency: d.currencyCode, precision: d.precision }),
+        ).catch(() => undefined);
+      })
+      .catch(() => undefined);
     return this.started;
   }
 
@@ -108,13 +126,22 @@ class AdMobAds implements AdBackend {
 // ---------- StoreKit ----------
 
 class StorePurchases implements PurchaseBackend {
-  async price(): Promise<string | null> {
+  private async product() {
     try {
       const { products } = await NativePurchases.getProducts({ productIdentifiers: [REMOVE_ADS_ID], productType: PURCHASE_TYPE.INAPP });
-      return products[0]?.priceString ?? null;
+      return products[0] ?? null;
     } catch {
       return null;
     }
+  }
+
+  async price(): Promise<string | null> {
+    return (await this.product())?.priceString ?? null;
+  }
+
+  async amount(): Promise<{ value: number; currency: string } | null> {
+    const p = await this.product();
+    return p ? { value: p.price, currency: p.currencyCode } : null;
   }
 
   async buy(): Promise<boolean> {
@@ -150,6 +177,7 @@ class StorePurchases implements PurchaseBackend {
 /** A grey full-screen sheet with a close button, shown like an interstitial. */
 export class FakeAds implements AdBackend {
   shown = 0;
+  onRevenue?: (r: AdRevenue) => void;
   preload(): void {}
   ready(): boolean {
     return true;
@@ -164,6 +192,7 @@ export class FakeAds implements AdBackend {
       el.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#444;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:20px sans-serif';
       el.innerHTML = '<div>Test ad</div><button id="fakeAdClose" style="font:18px sans-serif;padding:10px 18px">Close ✕</button>';
       document.body.appendChild(el);
+      this.onRevenue?.({ value: 0.004, currency: 'USD', precision: 1 });
       el.querySelector('#fakeAdClose')!.addEventListener('click', () => {
         el.remove();
         resolve();
@@ -185,6 +214,9 @@ export class FakePurchases implements PurchaseBackend {
   ) {}
   async price(): Promise<string | null> {
     return '$4.99';
+  }
+  async amount(): Promise<{ value: number; currency: string } | null> {
+    return { value: 4.99, currency: 'USD' };
   }
   async buy(): Promise<boolean> {
     this.has = true;

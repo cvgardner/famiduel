@@ -23,7 +23,8 @@
     "ios:release": "bash scripts/ios-release.sh",
     "store:art": "vite-node scripts/store-art.ts",
     "store:shots": "npm run build && vite-node scripts/store-shots.ts",
-    "site:publish": "bash scripts/publish-site.sh"
+    "site:publish": "bash scripts/publish-site.sh",
+    "metrics": "vite-node scripts/metrics.ts"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
