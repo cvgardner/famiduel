@@ -30,6 +30,8 @@ import { cardInk } from './cardink';
 import { READY_WORDS, readyLabel, type ReadyState } from './readylabel';
 import { AD_RULES, adDue, type AdRules, type AdState } from '../core/adpolicy';
 import { makeMoney, type Money } from '../engine/ads';
+import { makeStats, type Stats } from '../engine/telemetry';
+import type { Props } from '../core/telemetry';
 
 export type GameMeta = (typeof gamesJson.games)[number];
 export const META: GameMeta[] = gamesJson.games;
@@ -58,6 +60,10 @@ export class App {
   /** When the next ad may show (core/adpolicy.ts). */
   readonly adState: AdState = { removed: false, launches: 0, matchesSinceAd: 0, lastAdAt: Date.now() };
   adRules: AdRules = AD_RULES;
+  /** Anonymous play stats (engine/telemetry.ts, docs/telemetry.md); null in a browser. */
+  readonly stats: Stats | null;
+  /** The match on screen: when it started and what match_start said about it. */
+  private matchStats: { at: number; props: Props } | null = null;
   readonly stage: Stage;
   runner: Runner | null = null;
   private current: GameMeta | null = null;
@@ -94,6 +100,13 @@ export class App {
       <div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>`;
     this.stage = new Stage($<HTMLCanvasElement>('#stage', root));
     this.sfx.muted = !this.store.data.settings.sound;
+    // Before startMoney counts this launch: a phone that already played has an unknown install day.
+    this.stats = makeStats({
+      existingPlayer: this.store.data.history.length > 0 || (this.store.data.ads?.launches ?? 0) > 0,
+      adsRemoved: () => this.adState.removed,
+    });
+    this.stats?.start();
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? this.stats?.pause() : this.stats?.resume()));
     this.sfx.haptics.enabled = this.store.data.settings.haptics;
     const seedParam = new URLSearchParams(location.search).get('seed');
     this.fixedSeed = seedParam ? hashSeed(seedParam) : null;
@@ -117,6 +130,7 @@ export class App {
     this.adState.removed = !!this.store.data.ads?.removed;
     // `?fakeads=now` (tests): no free first launch and no wait, so an ad comes after one match.
     if (money.fake && new URLSearchParams(location.search).get('fakeads') === 'now') this.adRules = { minMatches: 1, minGapMs: 0, freeLaunches: 0 };
+    money.ads.onRevenue = (r) => this.stats?.track('ad_impression', { value: r.value, currency: r.currency, precision: r.precision });
     if (!this.adState.removed) money.ads.preload();
     // StoreKit is the truth (a refund brings ads back); offline, the saved answer stands.
     money.purchases.owned().then((o) => {
@@ -136,7 +150,12 @@ export class App {
    */
   private betweenMatches(next: () => void): void {
     const ads = this.money?.ads;
-    if (!ads || !adDue(this.adState, Date.now(), this.adRules) || !ads.ready()) return next();
+    if (!ads || !adDue(this.adState, Date.now(), this.adRules)) return next();
+    if (!ads.ready()) {
+      this.stats?.track('ad_missed');
+      return next();
+    }
+    this.stats?.track('ad_shown');
     for (const b of document.querySelectorAll<HTMLButtonElement>('#result button')) b.disabled = true;
     const wasMuted = this.sfx.muted;
     this.sfx.muted = true;
@@ -164,7 +183,14 @@ export class App {
     const act = (id: string, run: () => Promise<boolean>) =>
       document.getElementById(id)?.addEventListener('click', () => {
         this.sfx.play('tap');
-        run().then((owned) => {
+        const had = this.adState.removed;
+        if (id === 'removeAds') this.stats?.track('remove_ads_tap');
+        run().then(async (owned) => {
+          if (id === 'restoreAds') this.stats?.track('restore', { owned });
+          else if (owned && !had) {
+            const a = await money.purchases.amount();
+            this.stats?.track('purchase', { product: 'removeads', value: a?.value ?? null, currency: a?.currency ?? null });
+          }
           if (owned) this.setAdsRemoved(true);
           if ($('#settings').classList.contains('hidden')) return;
           this.showSettings();
@@ -245,6 +271,7 @@ export class App {
       el.addEventListener('click', () => this.editPlayer(Number(el.dataset.p) as PlayerIndex));
     }
     $('#settingsBtn').addEventListener('click', () => {
+      this.stats?.track('settings_open');
       this.sfx.play('tap');
       this.showSettings();
     });
@@ -722,6 +749,7 @@ export class App {
     }) as [PlayerInfo, PlayerInfo];
     const seed = this.fixedSeed !== null ? (this.fixedSeed + this.matchCount++) >>> 0 : (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const powersOn = this.store.data.settings.powers && !!this.picks[0] && !!this.picks[1];
+    this.startMatchStats(meta.id, players, powersOn);
     this.show('play');
     // F236: in Snake the arena runs under the pause dot (left wall, centre line), so a head or
     // trail there vanished under it; that game gets a see-through ring instead of the dot.
@@ -743,6 +771,36 @@ export class App {
     const gesture = g.opensOnCover?.() || g.opensOnSetup?.() ? null : meta.gesture;
     this.playDemo(meta.id, gesture, 'demoAt' in meta ? Number(meta.demoAt) : undefined, this.runner.game.firstMover?.() ?? null, countdownDy(g));
     this.stage.start();
+  }
+
+  /** match_start: which game, who is playing (two people, one and a bot, two bots), first time on this phone. */
+  private startMatchStats(game: string, players: [PlayerInfo, PlayerInfo], powers: boolean): void {
+    if (!this.stats) return;
+    const bots = players.filter((p) => !!p.bot);
+    const props: Props = {
+      game,
+      seats: bots.length === 0 ? 'duel' : bots.length === 1 ? 'solo' : 'bots',
+      bot: bots.length === 1 ? bots[0].bot : null,
+      powers,
+      tourney: this.tourneyMatch,
+      daily: game === 'minigolf' && this.dailyGolf && !this.tourneyMatch,
+      first_time: firstMatchOf(this.store.data.history, game),
+    };
+    this.matchStats = { at: Date.now(), props };
+    this.stats.track('match_start', props);
+  }
+
+  /** match_end: how the match on screen ended (finished, quit or restarted) and how long it ran. */
+  private endMatchStats(outcome: 'done' | 'quit' | 'restart', result?: GameResult): void {
+    const m = this.matchStats;
+    this.matchStats = null;
+    if (!m || !this.stats) return;
+    const props: Props = { ...m.props, outcome, duration_s: Math.round((Date.now() - m.at) / 1000) };
+    if (result && m.props.seats === 'solo') {
+      const person = this.runner?.players.findIndex((p) => !p.bot) ?? -1;
+      props.result = result.winner === null ? 'draw' : result.winner === person ? 'win' : 'loss';
+    }
+    this.stats.track('match_end', props);
   }
 
   /**
@@ -874,11 +932,13 @@ export class App {
     });
     $('#restartBtn', modal).addEventListener('click', () => {
       close();
+      this.endMatchStats('restart');
       this.runner = null;
       this.startMatch2();
     });
     $('#quitBtn', modal).addEventListener('click', () => {
       close();
+      this.endMatchStats('quit');
       this.runner = null;
       // A quit tournament game counts for nobody; the tournament waits on that game.
       if (this.tourneyMatch) this.showTournament();
@@ -929,6 +989,7 @@ export class App {
     for (const h of this.helpShown) this.help.played(meta.id, h.p, h.who);
     this.helpShown = [];
     this.adState.matchesSinceAd++;
+    this.endMatchStats('done', r);
     this.store.record(
       meta.id,
       r,

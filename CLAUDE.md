@@ -115,6 +115,13 @@ light/dark menus, pause with 3-2-1 resume, first-match ghost finger, match night
   $4.99 non-consumable `famiduel.removeads` in Settings > More (no in-app gate). Browsers get no ads
   (`?fakeads` for tests). Details: docs/ads.md. Privacy answers and policy already reflect it.
 
+## Anonymous play stats (Chris, 23 Dec 2026, before the first paid campaign)
+
+To measure retention, stickiness, ARPU and LTV vs CAC, the store build sends anonymous events (a random
+on-phone id, never names, scores or location) to palworldcardsonline.com/api/telemetry, Chris's Palworld
+server (chosen over PostHog); a DB trigger there drops the IP on FamiDuel rows. `scripts/pull-stats.sh` +
+`npm run metrics` turn them into the report. What is sent, formulas and levers: docs/telemetry.md.
+
 ## Release flow (Mac)
 
 When Chris asks to ship a build, take store screenshots or publish the support site,

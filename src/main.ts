@@ -10,7 +10,10 @@ const root = document.getElementById('app')!;
 const app = new App(root);
 keepPortrait(root, () => app.stage.resize());
 // iOS app: going home / to the app switcher pauses a match, like a hidden tab does.
-onAppPause(() => app.interrupt());
+onAppPause(() => {
+  app.interrupt();
+  app.stats?.pause();
+});
 // Test and debug hooks.
 (window as unknown as { __famiduel: App }).__famiduel = app;
 (window as unknown as { __smallText: Map<string, number> }).__smallText = smallText;

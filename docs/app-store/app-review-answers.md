@@ -11,23 +11,27 @@ finds nothing); the only data that leaves the phone is what the Google Mobile Ad
 ## App Privacy (App Store Connect > App Privacy)
 
 - **Do you or your third-party partners collect data from this app?** **Yes** (the Google
-  Mobile Ads SDK counts, even though we never see the data).
+  Mobile Ads SDK, and since 1.1.3 the app's own anonymous play stats, docs/telemetry.md).
 - Tick these data types. For each: **not linked** to the user's identity, **not used for
   tracking**. Purposes as listed.
 
 | Category | Data type | Purposes |
 |---|---|---|
 | Location | Coarse Location (from the IP address) | Third-Party Advertising, Analytics |
-| Identifiers | Device ID (IDFV; the IDFA is unavailable without the tracking prompt) | Third-Party Advertising, Analytics |
+| Identifiers | Device ID (Google: IDFV; ours: a random id made by the app. The IDFA is unavailable without the tracking prompt) | Third-Party Advertising, Analytics |
 | Usage Data | Product Interaction | Third-Party Advertising, Analytics |
 | Usage Data | Advertising Data | Third-Party Advertising, Analytics |
+| Purchases | Purchase History (since 1.1.3: the stats note a Remove Ads purchase) | Analytics |
 | Diagnostics | Crash Data | Third-Party Advertising, Analytics |
 | Diagnostics | Performance Data | Third-Party Advertising, Analytics |
 | Diagnostics | Other Diagnostic Data | Third-Party Advertising, Analytics |
 
 - Do **not** tick Contact Info, Health, Financial Info (Apple handles the payment), User
-  Content, Browsing/Search History, Contacts, Purchases (StoreKit is Apple's, not ours)
-  or Sensitive Info.
+  Content, Browsing/Search History, Contacts or Sensitive Info.
+- 1.1.3 change in App Store Connect: add **Purchases > Purchase History** (Analytics, not
+  linked, not tracking). Everything else the stats send is already covered by Device ID,
+  Product Interaction and Advertising Data for Analytics. The app's own
+  ios/App/App/PrivacyInfo.xcprivacy lists the same four types.
 - Result on the store page: "Data Not Linked to You" with the types above, and no
   "Data Used to Track You" section.
 - This follows Google's own "data disclosure" page for the Mobile Ads SDK
